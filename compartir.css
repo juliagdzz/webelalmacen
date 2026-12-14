@@ -2,6 +2,8 @@
 
 .compartir h1 { margin-bottom: 0.25rem; }
 .compartir .entradilla { margin-top: 0; }
+.compartir h1 + .buscador-catalogo.fijo { margin-top: 0.5rem; }
+.presentacion { margin-bottom: 0; }
 @media (max-width: 600px) {
   .contenedor.compartir { padding: 1rem; }
 }

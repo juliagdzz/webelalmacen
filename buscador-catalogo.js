@@ -93,7 +93,8 @@
     ev.currentTarget.textContent = nueva ? "En la lista de la compra ✓" : "Ya estaba en la lista ✓";
     ev.currentTarget.disabled = true;
     const faltan = window.listaCompra.pendientes();
-    document.getElementById("cuenta-compra").textContent = faltan === 1 ? "Te falta 1 cosa" : `Te faltan ${faltan} cosas`;
+    const cuenta = document.getElementById("cuenta-compra");
+    if (cuenta) cuenta.textContent = faltan === 1 ? "Te falta 1 cosa" : `Te faltan ${faltan} cosas`;
   } }, "Añadir a la lista de la compra");
   const enlaceTienda = (url, marca) => url && h("a", { class: "boton secundario", href: url, target: "_blank", rel: "noopener" }, `Ver en ${marca} ↗`);
 
@@ -136,16 +137,33 @@
   }
 
   // ---------- Abrir y cerrar ----------
+  // Con lupa (Mis creaciones) se abre y se cierra; sin ella (la portada para
+  // compartir) está siempre abierto y la ✕ solo borra lo escrito
+  const lupa = $("#abrir-buscador");
   function mostrar(abierto) {
+    if (!lupa) {
+      $("#buscar-catalogo").value = "";
+      pintar();
+      $("#cerrar-buscador").hidden = true;
+      return $("#buscar-catalogo").focus();
+    }
     $("#buscador").hidden = !abierto;
-    $("#abrir-buscador").setAttribute("aria-expanded", String(abierto));
+    lupa.setAttribute("aria-expanded", String(abierto));
     if (abierto) { $("#buscar-catalogo").focus(); cargar(); }
-    else { $("#buscar-catalogo").value = ""; pintar(); $("#abrir-buscador").focus(); }
+    else { $("#buscar-catalogo").value = ""; pintar(); lupa.focus(); }
   }
-  $("#abrir-buscador").addEventListener("click", () => mostrar($("#buscador").hidden));
+  lupa?.addEventListener("click", () => mostrar($("#buscador").hidden));
   $("#cerrar-buscador").addEventListener("click", () => mostrar(false));
+  if (!lupa) {
+    $("#cerrar-buscador").hidden = true;
+    $("#buscar-catalogo").addEventListener("focus", cargar, { once: true }); // el catálogo, en cuanto vas a escribir
+  }
   let espera;
-  $("#buscar-catalogo").addEventListener("input", () => { clearTimeout(espera); espera = setTimeout(pintar, 150); });
+  $("#buscar-catalogo").addEventListener("input", () => {
+    if (!lupa) $("#cerrar-buscador").hidden = !$("#buscar-catalogo").value;
+    clearTimeout(espera);
+    espera = setTimeout(pintar, 150);
+  });
   $("#buscar-catalogo").addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !$("#buscar-catalogo").value) mostrar(false); });
   const ficha = $("#ficha-catalogo");
   ficha.querySelector(".cerrar-ficha").addEventListener("click", () => ficha.close());
