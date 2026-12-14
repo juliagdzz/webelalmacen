@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>El Almacén</title>
+  <link rel="manifest" href="manifest-compartir.webmanifest">
+  <meta name="description" content="Tu cuaderno de cerámica: tableros de inspiración, tus piezas y esmaltes, y una comunidad para compartirlo.">
+  <meta name="theme-color" content="#A44E26">
+  <meta name="apple-mobile-web-app-title" content="El Almacén">
+  <link rel="icon" href="icono.svg?v=4" type="image/svg+xml">
+  <link rel="icon" href="favicon-32.png?v=4" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="compartir.css">
+</head>
+<body>
+
+  <header class="cabecera">
+    <nav>
+      <a href="talleres.html">Talleres</a>
+      <a href="tienda.html">Tienda</a>
+      <a href="horno.html">Horneado</a>
+      <a href="encargos.html">Encargos</a>
+      <a href="comunidad.html">Comunidad</a>
+      <a href="creaciones.html">Mis creaciones</a>
+    </nav>
+  </header>
+
+  <main class="contenedor compartir">
+    <h1>El Almacén</h1>
+    <p class="entradilla">Tu cuaderno de cerámica: guarda tus ideas en tableros, apunta cada pieza con su pasta y sus esmaltes, y comparte lo que haces con la comunidad.</p>
+
+    <div class="opciones-compartir">
+      <a href="creaciones.html" class="opcion-compartir">
+        <img src="ilustracion-tablero.svg" alt="">
+        <span><strong>Mis creaciones</strong><small>Tableros de inspiración, tus piezas, tus esmaltes, medidas y la lista de la compra</small></span>
+      </a>
+      <a href="comunidad.html" class="opcion-compartir">
+        <img src="ilustracion-esmalte.svg" alt="">
+        <span><strong>Comunidad</strong><small>Enseña tus piezas y recetas, pregunta dudas y aprende de otros ceramistas</small></span>
+      </a>
+      <a href="perfil.html" class="opcion-compartir">
+        <img src="alocasia.svg" alt="">
+        <span><strong>Tu perfil</strong><small>Tu foto, tu nombre y las insignias que vas ganando</small></span>
+      </a>
+    </div>
+
+    <p class="instalar">Puedes instalarla en el móvil: en el menú del navegador, «Añadir a pantalla de inicio».</p>
+  </main>
+
+  <script src="vendor/supabase-2.49.4.js"></script>
+  <script src="nube-config.js"></script>
+  <script src="nube.js"></script>
+  <script src="cabecera.js"></script>
+</body>
+</html>

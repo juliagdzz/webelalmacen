@@ -4,6 +4,46 @@
   if (!cabecera) return;
   const nav = cabecera.querySelector("nav");
 
+  // Versión para compartir: quien entra por compartir.html solo ve Mis creaciones,
+  // Comunidad y su perfil, con el menú flotando bajo el título. Se queda así en
+  // ese móvil; «?completa» en cualquier página vuelve a la web entera.
+  try {
+    if (/\/compartir(\.html)?$/.test(location.pathname)) localStorage.setItem("versionCompartida", "1");
+    if (new URLSearchParams(location.search).has("completa")) localStorage.removeItem("versionCompartida");
+  } catch {}
+  const compartida = (() => { try { return localStorage.getItem("versionCompartida") === "1"; } catch { return false; } })();
+  if (compartida) {
+    document.body.classList.add("version-compartida");
+    const icono = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    const OPCIONES = [
+      ["creaciones.html", "Mis creaciones", /\/(creaciones|inspiracion|piezas|medidas|reto|compra)(\.html)?$/,
+        '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>'],
+      ["comunidad.html", "Comunidad", /\/comunidad(\.html)?$/, '<path d="M4.5 5.5h15v10h-8l-4 3.5v-3.5h-3z"/>'],
+      ["perfil.html", "Perfil", /\/perfil(\.html)?$/, '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>'],
+    ];
+    const flotante = document.createElement("nav");
+    flotante.className = "menu-flotante";
+    flotante.setAttribute("aria-label", "Menú");
+    const pastilla = document.createElement("div");
+    pastilla.className = "pastilla-menu";
+    for (const [href, texto, actual, dibujo] of OPCIONES) {
+      const a = document.createElement("a");
+      a.href = href;
+      a.innerHTML = icono(dibujo);
+      const span = document.createElement("span");
+      span.textContent = texto;
+      a.append(span);
+      if (actual.test(location.pathname)) a.setAttribute("aria-current", "page");
+      pastilla.append(a);
+    }
+    flotante.append(pastilla);
+    cabecera.after(flotante);
+    // El menú flota justo debajo de la cabecera, que cambia de alto al compactarse
+    const medir = () => document.documentElement.style.setProperty("--alto-cabecera", `${cabecera.offsetHeight}px`);
+    new ResizeObserver(medir).observe(cabecera);
+    medir();
+  }
+
   // Sello con el nombre pegado al fondo de la pantalla
   const sello = document.createElement("div");
   sello.className = "sello";
@@ -37,11 +77,12 @@
 
   // Título a la izquierda: «El Almacén · cerámica», que lleva a la portada (la «info»)
   const titulo = document.createElement("a");
-  titulo.href = "index.html";
+  titulo.href = compartida ? "compartir.html" : "index.html";
   titulo.className = "titulo-web";
   titulo.setAttribute("aria-label", "El Almacén cerámica: inicio e información");
   titulo.innerHTML = '<span class="titulo-nombre">El Almacén</span><span class="titulo-sub">cerámica</span>';
-  if (/\/(index(\.html)?)?$/.test(location.pathname)) titulo.setAttribute("aria-current", "page");
+  if (compartida ? /\/compartir(\.html)?$/.test(location.pathname) : /\/(index(\.html)?)?$/.test(location.pathname)) titulo.setAttribute("aria-current", "page");
+  if (compartida) titulo.setAttribute("aria-label", "El Almacén: inicio");
   cabecera.prepend(titulo);
 
   // «panel» en el menú, solo para quien gestiona el taller. Es solo el enlace:
@@ -52,7 +93,7 @@
   const guardado = () => { try { return JSON.parse(localStorage.getItem("panelTaller")); } catch { return null; } };
   let enlacePanel = null;
   const pintarPanel = (datos) => {
-    if (!datos?.admin || !haySesion()) {
+    if (!datos?.admin || !haySesion() || compartida) {
       cabecera.classList.remove("hay-avisos");
       enlacePanel?.remove();
       enlacePanel = null;

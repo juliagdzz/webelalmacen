@@ -582,3 +582,58 @@ html.comprobando-acceso main, html.comprobando-acceso .subnav { visibility: hidd
 /* Iconos de trazo (iconos.js): sin emojis en ninguna parte */
 .icono-trazo { display: inline-block; vertical-align: -0.15em; flex: none; }
 .sin-foto .icono-trazo, .carrusel-vacio .icono-trazo { color: var(--terracota-oscuro, #8f4220); opacity: 0.7; }
+
+/* ---------- Versión para compartir (compartir.html): solo Mis creaciones, Comunidad y Perfil ---------- */
+/* El menú de siempre y su botón no se ven: el menú flota bajo el título */
+.version-compartida .cabecera nav, .version-compartida .boton-menu { display: none !important; }
+@media (max-width: 600px) {
+  .version-compartida .cabecera { grid-template-columns: minmax(0, 1fr) 2.2rem; }
+}
+.menu-flotante {
+  position: sticky;
+  top: var(--alto-cabecera, 4.5rem);
+  z-index: 49;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  height: 0; /* flota: no empuja la página (el hueco lo deja el bloque de debajo) */
+  pointer-events: none;
+}
+.version-compartida .cabecera + .menu-flotante + * { margin-top: 4.1rem; }
+.pastilla-menu {
+  display: flex;
+  gap: 0.25rem;
+  margin-top: 0.6rem;
+  padding: 0.3rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 4px 18px rgb(42 26 26 / 0.18), 0 0 0 1px rgb(74 90 35 / 0.12);
+  pointer-events: auto;
+}
+.pastilla-menu a {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 999px;
+  color: var(--verde);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+.pastilla-menu a:hover { background: #eef0de; }
+.pastilla-menu a[aria-current="page"] { background: var(--verde); color: var(--crema); }
+.pastilla-menu svg { flex: none; width: 1.2rem; height: 1.2rem; }
+@media (max-width: 420px) {
+  .pastilla-menu a { flex-direction: column; gap: 0.1rem; padding: 0.35rem 0.8rem; font-size: 0.7rem; }
+  .pastilla-menu svg { width: 1.25rem; height: 1.25rem; }
+  .version-compartida .cabecera + .menu-flotante + * { margin-top: 4.4rem; }
+}
+/* En esta versión no hay clases del taller: fuera el calendario */
+.version-compartida #calendario,
+.version-compartida a[href="#calendario"],
+.version-compartida a[href="perfil.html#calendario"] { display: none !important; }
