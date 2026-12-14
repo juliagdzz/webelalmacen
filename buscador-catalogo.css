@@ -83,3 +83,8 @@
 
 .cerrar-buscador[hidden] { display: none; }
 .buscador-catalogo .a-la-lista[disabled] { opacity: 0.85; cursor: default; }
+
+/* Siempre abierto, en la portada para compartir */
+.buscador-catalogo.fijo { margin: 0.5rem 0 1.5rem; }
+.titulo-buscador { margin: 0 0 0.6rem; font-size: 1.2rem; color: var(--terracota-oscuro); }
+.buscador-catalogo .titulo-buscador::after { display: none; }

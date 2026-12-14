@@ -31,6 +31,19 @@
   <main class="contenedor compartir">
     <h1>El Almacén</h1>
 
+    <!-- Buscador de esmaltes y pastas (buscador-catalogo.js), siempre abierto -->
+    <section id="buscador" class="buscador-catalogo fijo" data-buscador aria-labelledby="titulo-buscador">
+      <h2 id="titulo-buscador" class="titulo-buscador">Busca esmaltes y pastas</h2>
+      <div class="campo-busqueda">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>
+        <input id="buscar-catalogo" type="search" autocomplete="off" enterkeyhint="search" placeholder="Fresa, 5546, PRAI, porcelana…" aria-label="Busca un esmalte o una pasta">
+        <button type="button" id="cerrar-buscador" class="cerrar-buscador" aria-label="Borrar la búsqueda">✕</button>
+      </div>
+      <p id="estado-busqueda" class="estado-busqueda">Más de 700 esmaltes de Prodesco y Tecniglaze y más de 100 pastas de SIO-2, Vicar, La Bisbal…</p>
+      <div id="resultados-catalogo" class="resultados-catalogo" aria-live="polite"></div>
+    </section>
+
+
     <p class="entradilla">Tu cuaderno de cerámica: guarda tus ideas en tableros, apunta cada pieza con su pasta y sus esmaltes, y comparte lo que haces con la comunidad.</p>
 
     <div class="opciones-compartir">
