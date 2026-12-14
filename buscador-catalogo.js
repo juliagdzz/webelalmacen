@@ -164,6 +164,42 @@
   } }, "Añadir a la lista de la compra");
   const enlaceTienda = (url, marca) => url && h("a", { class: "boton secundario", href: url, target: "_blank", rel: "noopener" }, `Ver en ${marca} ↗`);
 
+  // ---------- Ver una pieza en grande (para enseñarla) ----------
+  // Sus fotos una a una; abajo, pequeño, el enlace para editarla
+  function verPieza(pieza) {
+    const fotos = (pieza.fotos ?? []).map(urlFoto).filter(Boolean);
+    let i = 0;
+    const visor = h("dialog", { class: "visor-pieza", "aria-label": pieza.nombre || "Pieza" });
+    const img = h("img", { alt: "" });
+    const contador = h("span", { class: "contador-visor" });
+    const pintarFoto = () => {
+      img.src = fotos[i] ?? "";
+      img.alt = fotos.length ? `${pieza.nombre || "Pieza"}: foto ${i + 1} de ${fotos.length}` : "";
+      contador.textContent = fotos.length > 1 ? `${i + 1} / ${fotos.length}` : "";
+    };
+    const paso = (n) => { i = (i + n + fotos.length) % fotos.length; pintarFoto(); };
+    const cerrar = () => { visor.close(); visor.remove(); };
+    visor.append(
+      h("button", { type: "button", class: "cerrar-visor", "aria-label": "Cerrar", onclick: cerrar }, "✕"),
+      h("div", { class: "foto-visor" },
+        fotos.length ? img : h("p", { class: "sin-foto-visor" }, "Esta pieza aún no tiene fotos"),
+        fotos.length > 1 && h("button", { type: "button", class: "paso-visor anterior", "aria-label": "Foto anterior", onclick: () => paso(-1) }, "←"),
+        fotos.length > 1 && h("button", { type: "button", class: "paso-visor siguiente", "aria-label": "Foto siguiente", onclick: () => paso(1) }, "←")),
+      h("div", { class: "pie-visor" },
+        h("span", {}, h("strong", {}, pieza.nombre || "Pieza sin nombre"), contador),
+        h("a", { class: "editar-visor", href: `piezas.html#/pieza/${encodeURIComponent(pieza.id)}` }, "Editar pieza")));
+    // Tocar fuera de la foto cierra; deslizar cambia de foto
+    visor.addEventListener("click", (ev) => { if (ev.target === visor) cerrar(); });
+    visor.addEventListener("close", () => visor.remove());
+    visor.addEventListener("keydown", (ev) => { if (ev.key === "ArrowLeft" && fotos.length > 1) paso(-1); if (ev.key === "ArrowRight" && fotos.length > 1) paso(1); });
+    let x0 = null;
+    visor.addEventListener("pointerdown", (ev) => { x0 = ev.clientX; });
+    visor.addEventListener("pointerup", (ev) => { if (x0 != null && fotos.length > 1 && Math.abs(ev.clientX - x0) > 50) paso(ev.clientX < x0 ? 1 : -1); x0 = null; });
+    pintarFoto();
+    document.body.append(visor);
+    visor.showModal();
+  }
+
   // La ficha: la de la página si la hay; si no, se crea
   function dialogo() {
     let ficha = $("#ficha-catalogo");
@@ -192,7 +228,7 @@
       // Si lo has usado: primero cómo te ha quedado a ti, luego la muestra de la tienda
       usadas.length > 0 && h("section", { class: "asi-quedo" },
         h("h3", {}, "Así te ha quedado"),
-        h("div", { class: "fotos-asi-quedo" }, usadas.map((p) => h("a", { href: `piezas.html#/pieza/${encodeURIComponent(p.id)}` },
+        h("div", { class: "fotos-asi-quedo" }, usadas.map((p) => h("button", { type: "button", onclick: () => verPieza(p), "aria-label": `Ver en grande: ${p.nombre || "pieza sin nombre"}` },
           fotoDe(p) ? h("img", { src: fotoDe(p), alt: "" }) : h("span", { class: "sin-foto-pieza" }, "Sin foto"),
           h("span", {}, p.nombre || "Pieza sin nombre"))))),
       h("img", { class: `muestra-ficha${usadas.length ? " pequena" : ""}`, src: e.muestra || e.miniatura, alt: `Muestra de ${e.nombre}` }),
