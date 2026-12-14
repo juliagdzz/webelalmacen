@@ -1,6 +1,9 @@
-// La lupa de Mis creaciones: busca en los esmaltes (Prodesco y Tecniglaze, los
-// mismos que en los tableros) y en las pastas de pastas.json. Al tocar uno se
-// abre su ficha. Los catálogos se cargan la primera vez que abres la lupa.
+// Buscador de esmaltes (Prodesco y Tecniglaze, los mismos que en los tableros) y
+// pastas (pastas.json). Al tocar uno se abre su ficha. Se monta en cada
+// [data-buscador] de la página (la lupa de Mis creaciones) y, con
+// buscadorCatalogo.montar(), en el menú flotante de la versión para compartir.
+// Dentro: .campo-busqueda input, .cerrar-buscador, .estado-busqueda y
+// .resultados-catalogo; lo abre el botón con aria-controls = su id.
 
 (() => {
   const $ = (sel) => document.querySelector(sel);
@@ -37,7 +40,7 @@
     const nueva = window.catalogoEsmaltes.pedir();
     if (window.catalogoEsmaltes.completo(lista)) {
       // cuando llegue la nueva, se busca otra vez con ella
-      nueva.then(async (l) => { catalogos = Promise.resolve(preparar(l, await pastasCargadas)); pintar(); }).catch(() => {});
+      nueva.then(async (l) => { catalogos = Promise.resolve(preparar(l, await pastasCargadas)); pintarTodos(); }).catch(() => {});
       return lista;
     }
     return nueva.catch(() => lista ?? []);
@@ -55,10 +58,13 @@
   }
 
   // ---------- Resultados ----------
-  async function pintar() {
-    const consulta = $("#buscar-catalogo").value.trim();
-    const estado = $("#estado-busqueda");
-    const caja = $("#resultados-catalogo");
+  const montados = [];
+  const pintarTodos = () => montados.forEach((r) => pintar(r));
+  async function pintar(raiz) {
+    const campo = raiz.querySelector(".campo-busqueda input");
+    const consulta = campo.value.trim();
+    const estado = raiz.querySelector(".estado-busqueda");
+    const caja = raiz.querySelector(".resultados-catalogo");
     if (consulta.length < 2) {
       caja.replaceChildren();
       estado.textContent = "Busca entre los esmaltes de Prodesco y Tecniglaze y las pastas de SIO-2, Vicar, La Bisbal…";
@@ -66,7 +72,7 @@
     }
     estado.textContent = "Buscando…";
     const { esmaltes, pastas } = await cargar();
-    if (consulta !== $("#buscar-catalogo").value.trim()) return; // ya has escrito otra cosa
+    if (consulta !== campo.value.trim()) return; // ya has escrito otra cosa
     const e = buscar(esmaltes, consulta, (x) => `${x.codigo} ${x.nombre}`);
     const p = buscar(pastas, consulta, (x) => x.nombre);
     estado.textContent = e.length || p.length ? "" : `No encuentro «${consulta}». Prueba con el código o una parte del nombre.`;
@@ -98,10 +104,26 @@
   } }, "Añadir a la lista de la compra");
   const enlaceTienda = (url, marca) => url && h("a", { class: "boton secundario", href: url, target: "_blank", rel: "noopener" }, `Ver en ${marca} ↗`);
 
+  // La ficha: la de la página si la hay; si no, se crea
+  function dialogo() {
+    let ficha = $("#ficha-catalogo");
+    if (!ficha) {
+      ficha = h("dialog", { id: "ficha-catalogo", class: "ficha-catalogo", "aria-labelledby": "titulo-ficha-catalogo" },
+        h("button", { type: "button", class: "cerrar-ficha", "aria-label": "Cerrar" }, "✕"), h("div", { id: "contenido-catalogo" }));
+      document.body.append(ficha);
+    }
+    if (!ficha.dataset.listo) {
+      ficha.dataset.listo = "1";
+      ficha.querySelector(".cerrar-ficha").addEventListener("click", () => ficha.close());
+      ficha.addEventListener("click", (ev) => ev.target === ficha && ficha.close());
+    }
+    return ficha;
+  }
   function abrirFicha(...contenido) {
-    $("#contenido-catalogo").replaceChildren(...contenido.flat().filter(Boolean));
-    $("#ficha-catalogo").showModal();
-    $("#ficha-catalogo").scrollTop = 0;
+    const ficha = dialogo();
+    ficha.querySelector("#contenido-catalogo").replaceChildren(...contenido.flat().filter(Boolean));
+    ficha.showModal();
+    ficha.scrollTop = 0;
   }
 
   function fichaEsmalte(e) {
@@ -136,36 +158,48 @@
         enlaceTienda(p.url, p.tienda || p.marca)));
   }
 
-  // ---------- Abrir y cerrar ----------
-  // Con lupa (Mis creaciones) se abre y se cierra; sin ella (la portada para
-  // compartir) está siempre abierto y la ✕ solo borra lo escrito
-  const lupa = $("#abrir-buscador");
-  function mostrar(abierto) {
-    if (!lupa) {
-      $("#buscar-catalogo").value = "";
-      pintar();
-      $("#cerrar-buscador").hidden = true;
-      return $("#buscar-catalogo").focus();
+  // ---------- Montar ----------
+  // Con lupa se abre y se cierra (la lupa de Mis creaciones esconde el buscador;
+  // en el menú flotante, la pastilla pasa a ser el campo). Sin lupa está siempre
+  // abierto y la ✕ solo borra lo escrito.
+  function montar(raiz) {
+    if (!raiz || raiz.dataset.montado) return;
+    raiz.dataset.montado = "1";
+    montados.push(raiz);
+    const campo = raiz.querySelector(".campo-busqueda input");
+    const cerrar = raiz.querySelector(".cerrar-buscador");
+    const lupa = raiz.id ? document.querySelector(`[aria-controls="${raiz.id}"]`) : null;
+    const menu = raiz.closest(".menu-flotante");
+    function mostrar(abierto) {
+      if (!lupa) {
+        campo.value = "";
+        pintar(raiz);
+        cerrar.hidden = true;
+        return campo.focus();
+      }
+      raiz.hidden = !abierto;
+      menu?.classList.toggle("buscando", abierto);
+      lupa.setAttribute("aria-expanded", String(abierto));
+      if (abierto) { campo.focus(); cargar(); }
+      else { campo.value = ""; pintar(raiz); lupa.focus(); }
     }
-    $("#buscador").hidden = !abierto;
-    lupa.setAttribute("aria-expanded", String(abierto));
-    if (abierto) { $("#buscar-catalogo").focus(); cargar(); }
-    else { $("#buscar-catalogo").value = ""; pintar(); lupa.focus(); }
+    lupa?.addEventListener("click", () => mostrar(raiz.hidden));
+    cerrar.addEventListener("click", () => mostrar(false));
+    if (!lupa) {
+      cerrar.hidden = true;
+      campo.addEventListener("focus", cargar, { once: true }); // el catálogo, en cuanto vas a escribir
+    }
+    let espera;
+    campo.addEventListener("input", () => {
+      if (!lupa) cerrar.hidden = !campo.value;
+      clearTimeout(espera);
+      espera = setTimeout(() => pintar(raiz), 150);
+    });
+    raiz.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !$("#ficha-catalogo")?.open) mostrar(false); });
+    // En el menú flotante, tocar fuera lo cierra
+    if (menu) document.addEventListener("click", (ev) => { if (!raiz.hidden && !menu.contains(ev.target) && !ev.target.closest("#ficha-catalogo")) mostrar(false); });
   }
-  lupa?.addEventListener("click", () => mostrar($("#buscador").hidden));
-  $("#cerrar-buscador").addEventListener("click", () => mostrar(false));
-  if (!lupa) {
-    $("#cerrar-buscador").hidden = true;
-    $("#buscar-catalogo").addEventListener("focus", cargar, { once: true }); // el catálogo, en cuanto vas a escribir
-  }
-  let espera;
-  $("#buscar-catalogo").addEventListener("input", () => {
-    if (!lupa) $("#cerrar-buscador").hidden = !$("#buscar-catalogo").value;
-    clearTimeout(espera);
-    espera = setTimeout(pintar, 150);
-  });
-  $("#buscar-catalogo").addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !$("#buscar-catalogo").value) mostrar(false); });
-  const ficha = $("#ficha-catalogo");
-  ficha.querySelector(".cerrar-ficha").addEventListener("click", () => ficha.close());
-  ficha.addEventListener("click", (ev) => ev.target === ficha && ficha.close());
+
+  document.querySelectorAll("[data-buscador]").forEach(montar);
+  window.buscadorCatalogo = { montar };
 })();

@@ -637,3 +637,44 @@ html.comprobando-acceso main, html.comprobando-acceso .subnav { visibility: hidd
 .version-compartida #calendario,
 .version-compartida a[href="#calendario"],
 .version-compartida a[href="perfil.html#calendario"] { display: none !important; }
+/* El buscador en el menú flotante: la lupa convierte la pastilla en el campo */
+.pastilla-menu { position: relative; }
+.lupa-menu, .lupa-menu:hover {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 999px;
+  background: none;
+  color: var(--terracota-oscuro);
+  font: 600 0.92rem 'DM Sans', sans-serif;
+}
+.lupa-menu:hover { background: #fbefe3; }
+.lupa-menu svg { flex: none; width: 1.2rem; height: 1.2rem; }
+.menu-flotante.buscando .pastilla-menu > a,
+.menu-flotante.buscando .lupa-menu { display: none; }
+.buscador-catalogo.buscador-menu { width: min(34rem, calc(100vw - 2.6rem)); margin: 0; }
+.buscador-catalogo.buscador-menu[hidden] { display: none; }
+.buscador-menu .campo-busqueda { border-width: 0; padding-left: 0.7rem; background: none; }
+.panel-resultados {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  right: 0;
+  max-height: min(65vh, 32rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.25rem 0.75rem 0.75rem;
+  border-radius: 18px;
+  background: var(--fondo);
+  box-shadow: 0 10px 30px rgb(42 26 26 / 0.25), 0 0 0 1px rgb(74 90 35 / 0.12);
+}
+.panel-resultados:has(.estado-busqueda:empty):has(.resultados-catalogo:empty) { display: none; }
+.panel-resultados .estado-busqueda { margin: 0.5rem 0.25rem 0.25rem; }
+/* En la versión para compartir manda el buscador del menú: fuera la lupa de Mis creaciones */
+.version-compartida #abrir-buscador { display: none; }
+@media (max-width: 420px) {
+  .lupa-menu, .lupa-menu:hover { flex-direction: column; gap: 0.1rem; padding: 0.35rem 0.7rem; font-size: 0.7rem; }
+  .lupa-menu svg { width: 1.25rem; height: 1.25rem; }
+  .pastilla-menu a { padding-inline: 0.65rem; }
+}

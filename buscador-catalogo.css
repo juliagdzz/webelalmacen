@@ -81,10 +81,5 @@
 .acciones-ficha a.boton.secundario { color: var(--oliva-oscuro); }
 .acciones-ficha a.boton.secundario:hover { color: var(--crema); }
 
-/* Siempre abierto (sin lupa) */
-.buscador-catalogo.fijo { margin: 1.25rem 0 1.5rem; }
-.buscador-catalogo.fijo .cerrar-buscador[hidden] { display: none; }
+.cerrar-buscador[hidden] { display: none; }
 .buscador-catalogo .a-la-lista[disabled] { opacity: 0.85; cursor: default; }
-.titulo-buscador { margin: 0 0 0.25rem; font-size: 1.2rem; color: var(--terracota-oscuro); }
-.buscador-catalogo .titulo-buscador::after { display: none; }
-.para-que { margin: 0 0 0.7rem; font-size: 0.88rem; line-height: 1.5; color: var(--tinta); }

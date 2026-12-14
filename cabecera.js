@@ -36,8 +36,41 @@
       if (actual.test(location.pathname)) a.setAttribute("aria-current", "page");
       pastilla.append(a);
     }
+    // El buscador de esmaltes y pastas, arriba en el mismo menú: la lupa
+    // convierte la pastilla en el campo y los resultados salen debajo
+    const lupa = document.createElement("button");
+    lupa.type = "button";
+    lupa.className = "lupa-menu";
+    lupa.setAttribute("aria-controls", "buscador-menu");
+    lupa.setAttribute("aria-expanded", "false");
+    lupa.setAttribute("aria-label", "Buscar esmaltes y pastas");
+    lupa.innerHTML = icono('<path d="M10.5 4.5a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM15 15l5 5"/>') + "<span>Buscar</span>";
+    const buscador = document.createElement("div");
+    buscador.id = "buscador-menu";
+    buscador.className = "buscador-catalogo buscador-menu";
+    buscador.hidden = true;
+    buscador.innerHTML = `<div class="campo-busqueda">${icono('<path d="M10.5 4.5a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM15 15l5 5"/>')}<input type="search" autocomplete="off" enterkeyhint="search" placeholder="Esmalte o pasta: Fresa, 5546, PRAI…" aria-label="Busca un esmalte o una pasta"><button type="button" class="cerrar-buscador" aria-label="Cerrar el buscador">✕</button></div>`
+      + '<div class="panel-resultados"><p class="estado-busqueda"></p><div class="resultados-catalogo" aria-live="polite"></div></div>';
+    pastilla.append(lupa, buscador);
     flotante.append(pastilla);
     cabecera.after(flotante);
+    // Lo que necesita el buscador, si la página no lo trae ya (en orden)
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = "buscador-catalogo.css";
+    if (!document.querySelector('link[href="buscador-catalogo.css"]')) document.head.append(css);
+    const cargarScript = (src) => new Promise((ok, mal) => {
+      if (document.querySelector(`script[src="${src}"]`)) return ok();
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = ok;
+      s.onerror = mal;
+      document.body.append(s);
+    });
+    ["marcas.js", "catalogo-esmaltes.js", "lista-compra-datos.js", "buscador-catalogo.js"]
+      .reduce((antes, src) => antes.then(() => cargarScript(src)), Promise.resolve())
+      .then(() => window.buscadorCatalogo?.montar(buscador))
+      .catch(() => lupa.remove());
     // El menú flota justo debajo de la cabecera, que cambia de alto al compactarse
     const medir = () => document.documentElement.style.setProperty("--alto-cabecera", `${cabecera.offsetHeight}px`);
     new ResizeObserver(medir).observe(cabecera);
