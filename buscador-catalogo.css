@@ -88,3 +88,20 @@
 .buscador-catalogo.fijo { margin: 0.5rem 0 1.5rem; }
 .titulo-buscador { margin: 0 0 0.6rem; font-size: 1.2rem; color: var(--terracota-oscuro); }
 .buscador-catalogo .titulo-buscador::after { display: none; }
+
+/* Esmaltes que has usado en tus piezas */
+.resultado.usado { box-shadow: inset 0 0 0 2px var(--verde-claro), 0 1px 2px rgb(0 0 0 / 0.08); }
+.en-tus-piezas { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.25rem; color: var(--terracota-oscuro); font-size: 0.8rem; font-weight: 600; }
+.miniaturas-piezas { display: flex; }
+.miniaturas-piezas:empty { display: none; }
+.miniaturas-piezas img { width: 1.6rem; height: 1.6rem; border-radius: 50%; object-fit: cover; border: 2px solid white; background: #e8dcc6; }
+.miniaturas-piezas img + img { margin-left: -0.5rem; }
+.asi-quedo { margin-top: 2.2rem; }
+.asi-quedo h3 { margin: 0 0 0.5rem; font-family: 'Fraunces', serif; font-size: 1.05rem; color: var(--terracota-oscuro); }
+.fotos-asi-quedo { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0.5rem; }
+.fotos-asi-quedo a { display: grid; gap: 0.2rem; color: var(--verde); font-size: 0.8rem; text-decoration: none; }
+.fotos-asi-quedo img, .sin-foto-pieza { width: 100%; aspect-ratio: 1; border-radius: 12px; object-fit: cover; background: #e8dcc6; }
+.sin-foto-pieza { display: grid; place-items: center; color: #8a7a6e; }
+.fotos-asi-quedo a > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.muestra-ficha.pequena { max-height: 8rem; margin-top: 1rem; }
+.pie-muestra { margin: 0.2rem 0 0; font-size: 0.78rem; color: #8a7a6e; text-align: center; }

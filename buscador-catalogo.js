@@ -46,6 +46,55 @@
     return nueva.catch(() => lista ?? []);
   }
 
+  // ---------- Tus piezas con cada esmalte ----------
+  // La muestra de la tienda no siempre se parece a cómo queda: si has usado un
+  // esmalte en alguna de tus piezas (Mis piezas, en este móvil), salen sus fotos.
+  // Se cruza por el enlace del catálogo, la marca y el código, o el nombre.
+  let usos = null;
+  const clavesDe = (x) => [
+    x.url && `url:${x.url}`,
+    x.codigo && `cod:${sinAcentos(x.marca || "Prodesco")}:${sinAcentos(x.codigo)}`,
+    x.nombre && `nom:${sinAcentos([x.codigo, x.nombre].filter(Boolean).join(" "))}`,
+  ].filter(Boolean);
+  async function leerPiezas() {
+    try {
+      // Solo si la base ya existe: abrir una que no existe la crearía vacía
+      if (!(await indexedDB.databases()).some((b) => b.name === "elalmacen-piezas")) return [];
+      const db = await new Promise((ok, mal) => { const r = indexedDB.open("elalmacen-piezas"); r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); });
+      try {
+        if (!db.objectStoreNames.contains("piezas")) return [];
+        return await new Promise((ok, mal) => { const r = db.transaction("piezas").objectStore("piezas").getAll(); r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); });
+      } finally { db.close(); }
+    } catch { return []; }
+  }
+  function cargarUsos() {
+    usos ??= leerPiezas().then((piezas) => {
+      const mapa = new Map();
+      for (const pieza of piezas) {
+        for (const capa of pieza.capas ?? []) {
+          for (const clave of clavesDe(capa)) {
+            const lista = mapa.get(clave) ?? [];
+            if (!lista.includes(pieza)) lista.push(pieza);
+            mapa.set(clave, lista);
+          }
+        }
+      }
+      return mapa;
+    });
+    return usos;
+  }
+  const piezasDe = (mapa, e) => [...new Set(clavesDe(e).flatMap((k) => mapa.get(k) ?? []))];
+  // Las fotos son Blob: se les da una dirección y se sueltan al volver a pintar
+  let urlsFotos = [];
+  const urlFoto = (foto) => {
+    if (typeof foto === "string") return foto;
+    if (!(foto instanceof Blob)) return null;
+    const url = URL.createObjectURL(foto);
+    urlsFotos.push(url);
+    return url;
+  };
+  const fotoDe = (pieza) => pieza.fotos?.map(urlFoto).find(Boolean);
+
   // Todas las palabras tienen que estar; primero lo que empieza por lo que escribes
   function buscar(lista, consulta, campoNombre) {
     const palabras = sinAcentos(consulta).split(/\s+/).filter(Boolean);
@@ -66,24 +115,35 @@
     const estado = raiz.querySelector(".estado-busqueda");
     const caja = raiz.querySelector(".resultados-catalogo");
     if (consulta.length < 2) {
+      urlsFotos.forEach(URL.revokeObjectURL);
+      urlsFotos = [];
       caja.replaceChildren();
       estado.textContent = "Busca entre los esmaltes de Prodesco y Tecniglaze y las pastas de SIO-2, Vicar, La Bisbal…";
       return;
     }
     estado.textContent = "Buscando…";
-    const { esmaltes, pastas } = await cargar();
+    const [{ esmaltes, pastas }, mapaUsos] = await Promise.all([cargar(), cargarUsos()]);
     if (consulta !== campo.value.trim()) return; // ya has escrito otra cosa
-    const e = buscar(esmaltes, consulta, (x) => `${x.codigo} ${x.nombre}`);
+    // Los que has usado en tus piezas, primero
+    const e = buscar(esmaltes, consulta, (x) => `${x.codigo} ${x.nombre}`)
+      .map((x, i) => ({ x, i, usadas: piezasDe(mapaUsos, x) }))
+      .sort((a, b) => (b.usadas.length > 0) - (a.usadas.length > 0) || a.i - b.i)
+      .map(({ x, usadas }) => Object.assign(x, { usadas }));
     const p = buscar(pastas, consulta, (x) => x.nombre);
+    urlsFotos.forEach(URL.revokeObjectURL); // las fotos de la búsqueda anterior
+    urlsFotos = [];
     estado.textContent = e.length || p.length ? "" : `No encuentro «${consulta}». Prueba con el código o una parte del nombre.`;
     const grupo = (titulo, lista, fila) => lista.length && h("section", { class: "grupo-resultados" },
       h("h2", {}, titulo, h("small", {}, ` ${lista.length}`)),
       h("ul", {}, lista.slice(0, MAXIMO).map(fila)),
       lista.length > MAXIMO && h("p", { class: "mas" }, `Y ${lista.length - MAXIMO} más: escribe algo más para afinar.`));
     caja.replaceChildren(...[
-      grupo("Esmaltes", e, (x) => h("li", {}, h("button", { type: "button", class: "resultado", onclick: () => fichaEsmalte(x) },
+      grupo("Esmaltes", e, (x) => h("li", {}, h("button", { type: "button", class: `resultado${x.usadas.length ? " usado" : ""}`, onclick: () => fichaEsmalte(x) },
         h("img", { src: x.miniatura || x.muestra, alt: "", loading: "lazy" }),
-        h("span", {}, h("strong", {}, [x.codigo, x.nombre].filter(Boolean).join(" ")), h("small", {}, `${x.marca} · ${x.serie}`))))),
+        h("span", {}, h("strong", {}, [x.codigo, x.nombre].filter(Boolean).join(" ")), h("small", {}, `${x.marca} · ${x.serie}`),
+          x.usadas.length > 0 && h("span", { class: "en-tus-piezas" },
+            h("span", { class: "miniaturas-piezas" }, x.usadas.map(fotoDe).filter(Boolean).slice(0, 3).map((src) => h("img", { src, alt: "" }))),
+            x.usadas.length === 1 ? "En 1 de tus piezas" : `En ${x.usadas.length} de tus piezas`))))),
       grupo("Pastas", p, (x) => h("li", {}, h("button", { type: "button", class: "resultado", onclick: () => fichaPasta(x) },
         window.selloMarca ? window.selloMarca(x.marca) : null,
         h("span", {}, h("strong", {}, x.nombre), h("small", {}, [x.marca, x.tipo, x.coccion].filter(Boolean).join(" · ")))))),
@@ -127,8 +187,16 @@
   }
 
   function fichaEsmalte(e) {
+    const usadas = e.usadas ?? [];
     abrirFicha(
-      h("img", { class: "muestra-ficha", src: e.muestra || e.miniatura, alt: `Muestra de ${e.nombre}` }),
+      // Si lo has usado: primero cómo te ha quedado a ti, luego la muestra de la tienda
+      usadas.length > 0 && h("section", { class: "asi-quedo" },
+        h("h3", {}, "Así te ha quedado"),
+        h("div", { class: "fotos-asi-quedo" }, usadas.map((p) => h("a", { href: `piezas.html#/pieza/${encodeURIComponent(p.id)}` },
+          fotoDe(p) ? h("img", { src: fotoDe(p), alt: "" }) : h("span", { class: "sin-foto-pieza" }, "Sin foto"),
+          h("span", {}, p.nombre || "Pieza sin nombre"))))),
+      h("img", { class: `muestra-ficha${usadas.length ? " pequena" : ""}`, src: e.muestra || e.miniatura, alt: `Muestra de ${e.nombre}` }),
+      usadas.length > 0 && h("p", { class: "pie-muestra" }, "Muestra de la tienda"),
       h("h2", { id: "titulo-ficha-catalogo" }, e.nombre),
       h("dl", { class: "datos-ficha" }, ...dato("Marca", e.marca), ...dato("Serie", e.serie), ...dato("Código", e.codigo)),
       e.plomo && h("p", { class: "nota-plomo" }, "Lleva plomo: no lo uses en piezas para comer o beber."),
